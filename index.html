@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Změna trvalého pobytu – AI průvodce</title>
+<meta name="claude:search" content="Prototyp AI průvodce změnou trvalého pobytu. Uživatel popíše svou situaci vlastními slovy, průvodce se doptá na chybějící údaje pomocí voleb a sestaví osobní postup krok za krokem s rozbalovacími detaily, podobně jako AI režim ve vyhledávání. Vzhled podle českého státního design systému: modrá hlavička, bílé karty na světle šedém pozadí.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* gov.cz design system – modrá #2362a2 / #00469b, text #262626, Roboto. Stejný základ jako prototyp 1 (statická stránka). */
+:root{color-scheme:light;--hdr:#2362a2;--pri:#00469b;--pri-t:#003e8a;--pri-sub:#e2eef8;--ink:#262626;--ink2:#4f4f4f;--line:#e7e7e7;--bg:#f4f4f4;--card:#fff;--err:#c4001a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Roboto,Arial,sans-serif;letter-spacing:.012em;overflow-x:clip}
+a{color:var(--pri-t)}
+h1,h2,h3{font-weight:500;line-height:1.2;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+button,textarea,input{font:inherit;letter-spacing:inherit}
+:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hdr{background:var(--hdr);color:#fff}
+.hdr .wrap{display:flex;align-items:center;min-height:72px;padding-block:12px}
+.brand{font-size:20px;font-weight:700}
+</style>
+<header class="hdr"><div class="wrap"><div class="brand">Průvodce pro občany</div></div></header>
+
+<style>
+main{max-width:800px;padding-block:28px 64px}
+.crumbs{font-size:15px;color:var(--ink2);margin-bottom:20px}
+.crumbs span{margin:0 6px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
+.lead{font-size:19px;color:var(--ink2);margin:0 0 24px;max-width:680px}
+.card{background:var(--card);border-radius:8px;padding:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border-radius:8px;font-weight:700;font-size:17px;cursor:pointer;border:1px solid var(--pri);text-decoration:none}
+.btn.solid{background:var(--pri);color:#fff}
+.btn.out{background:#fff;color:var(--pri-t)}
+.btn.link{border-color:transparent;background:none;color:var(--pri-t);text-decoration:underline;padding:0 4px;font-weight:500;min-height:44px}
+textarea{display:block;width:100%;min-height:96px;resize:vertical;border:1px solid #8c8c8c;border-radius:8px;padding:14px 16px;font-size:17px;color:var(--ink);background:#fff}
+textarea:focus{border-color:var(--pri)}
+.form-end{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.err{color:var(--err);font-size:16px;margin:0;width:100%;display:none}
+.err.on{display:block}
+.trust{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2);margin:10px 0 0}
+.trust svg{flex:none;margin-top:2px}
+/* po prvním dotazu je chatovací pole v toku stránky za poslední odpovědí */
+#start.dock{margin-top:20px;padding:16px 20px;border:2px solid var(--pri)}
+#start.dock #qlab{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;display:block;font-size:19px;font-weight:500;margin:0 0 10px}
+.more-q{display:block;background:var(--pri-sub);border-radius:8px;padding:8px 14px;margin:12px 0 0!important;font-size:16px}
+.more-q svg{vertical-align:-4px;margin-right:8px}
+.more-q .btn.link{min-height:36px;display:inline-flex}
+textarea:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px #b9d3ee}
+#conv>div{scroll-margin-top:16px}
+#start.dock textarea{min-height:0;height:56px;resize:none;padding-block:14px}
+#start.dock .form-end{margin-top:12px}
+@media(max-width:600px){#start.dock textarea{height:80px}}
+textarea:disabled{background:#f4f4f4;color:var(--ink2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.req{color:var(--err);text-decoration:none;font-weight:700;border:0}
+.restart{display:none}
+.restart.on{display:inline-flex}
+</style>
+<div class="wrap lay">
+<main>
+  <nav class="crumbs" aria-label="Drobečková navigace">Životní události<span>›</span>Bydlení<span>›</span><strong>Změna trvalého pobytu</strong></nav>
+  <div class="top">
+    <h1>Změna trvalého pobytu</h1>
+    <button class="btn link restart" type="button" id="restart">Začít znovu</button>
+  </div>
+  <p class="lead">Popište svou situaci a AI průvodce vám sestaví postup krok za krokem.</p>
+
+  <section class="card" id="start" aria-label="Zadání situace">
+    <form id="sf" novalidate>
+      <label for="q" class="sr" id="qlab">Popište svou situaci</label>
+      <textarea id="q" rows="3" placeholder="Např. Stěhuji se do nájemního bytu, mám psa a auto a zdravotní pojišťovnu VZP."></textarea>
+      <p class="trust"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="#4f4f4f" stroke-width="1.4"/><path d="M8 7v4.5M8 4.6v.1" stroke="#4f4f4f" stroke-width="1.6" stroke-linecap="round"/></svg><span>AI průvodce odpovídá jen z ověřených informací Portálu veřejné správy a Ministerstva vnitra. Vaše odpovědi slouží jen k výběru kroků, které se vás týkají.</span></p>
+      <div class="form-end">
+        <p class="err" id="serr" role="alert">Popište prosím svou situaci.</p>
+        <button class="btn solid" type="submit" id="sbtn">Zobrazit můj postup</button>
+      </div>
+    </form>
+  </section>
+
+<style>
+#conv{margin-top:8px}
+.u{display:flex;justify-content:flex-end;margin:24px 0 8px}
+.u p{background:#e3e3e3;border-radius:20px 20px 4px 20px;padding:12px 18px;max-width:85%;margin:0;white-space:pre-wrap}
+.ai{margin:16px 0 0}
+.ai>p{margin:0 0 10px}
+.ai-l{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;color:var(--pri-t);margin:0 0 8px}
+.think{display:flex;gap:10px;align-items:center;color:var(--ink2)}
+.dots{display:inline-flex;gap:4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--pri);opacity:.3;animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{50%{opacity:1}}
+.pre{display:none!important}
+.fade{animation:fade .35s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+</style>
+<style>
+.qcard{background:var(--card);border-radius:8px;padding:20px 24px;margin-top:8px}
+.qcard:focus{outline:none}
+.qcard fieldset{border:0;margin:0;padding:0}
+.qcard legend{font-size:18px;font-weight:500;padding:0;margin-bottom:2px}
+.hint{font-size:15px;color:var(--ink2);margin:0 0 4px}
+.chipset{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.chip{position:relative;cursor:pointer}
+.chip[hidden]{display:none}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px 8px 14px;border:1px solid #b5b5b5;border-radius:24px;background:#fff;font-size:17px;color:var(--ink);transition:background .12s,border-color .12s}
+.chip:hover span{border-color:var(--pri)}
+.chip input:checked+span{background:var(--pri-sub);border-color:var(--pri);color:var(--pri-t);font-weight:500}
+.chip span::before{content:"";flex:none;width:18px;height:18px;border:2px solid #6b6b6b;background:#fff;box-sizing:border-box}
+.chip input[type=radio]+span::before{border-radius:50%}
+.chip input[type=checkbox]+span::before{border-radius:3px}
+.chip input[type=radio]:checked+span::before{border-color:var(--pri);background:radial-gradient(circle,var(--pri) 0 4px,#fff 4.5px)}
+.chip input[type=checkbox]:checked+span::before{border-color:var(--pri);background:var(--pri) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.chip input:focus-visible+span{outline:3px solid #ffb400;outline-offset:2px}
+.why{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink2);margin:18px 0 0;padding:12px 14px;background:#f7f7f7;border-radius:6px}
+.why svg{flex:none;margin-top:2px}
+.qcard .form-end{margin-top:18px}
+</style>
+<style>
+.situ-t{margin:14px 0 4px;padding:10px 16px 12px;background:var(--card);border-radius:8px;font-size:16px;color:var(--ink)}
+.situ-hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.situ-hd b{font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.situ-t b{font-weight:700;margin-right:4px}
+.tag{display:inline-flex;align-items:center;gap:7px;margin:3px 4px 3px 0;padding:3px 13px;border:1px solid var(--pri);border-radius:20px;background:var(--pri-sub);color:var(--pri-t);font-size:15px;font-weight:400;line-height:1.5;white-space:nowrap;cursor:default;vertical-align:middle}
+.situ-t .btn.link{display:inline;min-height:0;padding:0 2px;font-size:16px}
+.situ{background:var(--card);border-radius:8px;padding:12px 18px 14px;margin:16px 0 8px}
+.situ-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.situ h3{font-size:16px;font-weight:500}
+.situ .btn.link{min-height:32px;font-size:15px}
+.situ .chips{gap:6px;margin-top:6px}
+.situ .chips li{min-height:30px;padding:3px 13px;border-color:#b9d3ee;background:#fff;font-size:15px;font-weight:400}
+.situ .chips li::before{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.chips li{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 16px;border:1px solid var(--pri);border-radius:24px;background:var(--pri-sub);color:var(--pri-t);font-size:16px;font-weight:500}
+.chips li::before{content:"";width:12px;height:7px;border:solid var(--pri);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-2px)}
+.known{background:var(--pri-sub);border-radius:8px;padding:14px 18px;margin:0 0 14px}
+.known p{margin:0;font-weight:500}
+.known-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.known-h .btn.link{min-height:36px}
+.known .chips li{background:#fff}
+.sumtxt{font-size:19px;margin:4px 0 0!important}
+.plan-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 0}
+.plan-top h2{font-size:26px}
+.group{font-size:15px;font-weight:700;color:var(--ink2);margin:24px 0 0 56px!important}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.step{position:relative;padding-left:56px}
+.step::before{content:"";position:absolute;left:19px;top:0;bottom:0;border-left:2px solid #c9c9c9}
+.steps .step:first-child::before{top:28px}
+.steps .step:last-child::before{bottom:auto;height:28px}
+.steps .step:only-child::before{display:none}
+.num{position:absolute;left:0;top:14px;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid #c9c9c9;display:grid;place-content:center;font-weight:700;color:var(--ink)}
+.step.opt-step .num{border-style:dashed}
+.acc{background:var(--card);border-radius:8px;margin:10px 0}
+.acc-h{all:unset;box-sizing:border-box;display:flex;gap:16px;width:100%;padding:18px 20px;cursor:pointer;align-items:flex-start;border-radius:8px}
+.acc-h:focus-visible{outline:3px solid #ffb400}
+.acc-t{flex:1}
+.acc-t b{display:block;font-weight:500;font-size:19px;color:var(--pri-t)}
+.acc-t small{display:block;font-size:15px;color:var(--ink2);margin-top:4px}
+.chev{flex:none;width:20px;height:20px;margin-top:5px;transition:transform .15s}
+.acc-h[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ask-hint{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0!important;padding:10px 14px;background:var(--pri-sub);border-radius:8px;color:var(--pri-t);font-size:16px}
+.ask-hint svg{flex:none;margin-top:3px}
+.ask-row{padding:0 20px 14px;margin-top:-8px}
+.ask-l{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0;border:0;background:none;color:var(--pri-t);font-size:15px;font-weight:500;text-decoration:underline;cursor:pointer}
+.ask-box{position:relative;margin:0 20px 16px;padding:40px 14px 12px;background:#f4f8fc;border-radius:8px}
+.ask-box[hidden]{display:none}
+.ask-x{position:absolute;top:6px;right:6px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink2);cursor:pointer}
+.ask-x:hover{background:#e3ebf3;color:var(--ink)}
+.ask-f{display:flex;gap:8px;flex-wrap:wrap}
+.ask-f input{flex:1 1 220px;min-height:44px;border:1px solid #8c8c8c;border-radius:8px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
+.ask-f input:focus{border-color:var(--pri);outline:none;box-shadow:0 0 0 3px #b9d3ee}
+.ask-f .btn{min-height:44px}
+.ask-q{margin:0 0 8px;margin-left:auto;width:fit-content;max-width:85%;background:#e3e3e3;border-radius:16px 16px 4px 16px;padding:8px 14px}
+.ask-a{margin:0 0 12px}
+.ask-a p,.ask-a ul{margin:0 0 6px}
+.ask-a ul{padding-left:22px}
+.shim{margin:0;color:#8a8a8a;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.acc-b{display:none;padding:0 20px 20px;border-top:1px solid var(--line)}
+.acc-b.on{display:block}
+.acc-b h3,.fa h3{font-size:17px;font-weight:700;margin:18px 0 6px}
+.acc-b p,.acc-b ul,.fa p,.fa ul{margin:0 0 8px}
+.acc-b>p:first-child,.acc-b>ul:first-child{margin-top:16px}
+.acc-b ul,.fa ul,.fa ol{padding-left:22px}
+.acc-b li,.fa li{margin-bottom:4px}
+.small{font-size:15px;color:var(--ink2)}
+.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.more summary{cursor:pointer;color:var(--pri-t);font-weight:500}
+.more p{margin-top:8px}
+.find-note{display:none;font-size:15px;color:var(--ink2);margin-top:8px}
+.find-note.on{display:block}
+.msg{position:relative;background:var(--pri-sub);border-radius:8px;padding:16px 16px 16px 20px;margin-top:28px;overflow:hidden}
+.msg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pri)}
+.msg h2{font-size:20px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.msg ul{margin:0;padding-left:22px}
+.msg li{margin-bottom:4px}
+.rel-h{font-size:24px;margin:36px 0 4px}
+.src{margin:24px 0 0!important;font-size:14px;color:var(--ink2)}
+.top-log>.u:first-child{margin-top:16px}
+
+.fa{background:var(--card);border-radius:8px;padding:4px 20px 16px;margin-top:8px}
+.fa>p:first-child,.fa>ul:first-child,.fa>h3:first-child{margin-top:16px}
+</style>
+  <div id="conv" aria-live="polite"></div>
+
+</main>
+</div>
+
+<style>
+.ftr{background:#3b3b3b;color:#ddd;font-size:15px}
+.ftr .wrap{padding-block:32px}
+</style>
+<style>
+#jump{position:fixed;z-index:6;bottom:20px;left:calc(max((100vw - 1180px)/2, 0px) + max(4vw,16px));width:min(800px,calc(100vw - 2*max(4vw,16px)));display:flex;justify-content:flex-end;pointer-events:none;transition:opacity .2s,transform .2s}
+#jump.off{opacity:0;transform:translateY(8px)}
+#jump.off button{pointer-events:none}
+#jump[hidden]{display:none}
+#jump button{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:2px solid var(--pri);border-radius:24px;background:#fff;color:var(--pri-t);font-size:16px;font-weight:500;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+#jump button:hover{background:#f0f6fc}
+</style>
+<div id="jump" class="off" hidden><button type="button" id="jumpb"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="#00469b" d="M8 0l1.7 6.3L16 8l-6.3 1.7L8 16l-1.7-6.3L0 8l6.3-1.7z"/></svg>Zeptat se AI průvodce<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<footer class="ftr"><div class="wrap">Průvodce pro občany · Změna trvalého pobytu</div></footer>
+
+<script>
+{
+/* ---------- Obsah: stejné texty jako prototyp 1 v1.45 (claude/prototyp-texty-v1.md) ---------- */
+const CHEV='<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#003e8a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3 6l5 5 5-5"/></svg>';
+const SPARK='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="#00469b" d="M8 0l1.7 6.3L16 8l-6.3 1.7L8 16l-1.7-6.3L0 8l6.3-1.7z"/></svg>';
+const INFO='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="#4f4f4f" stroke-width="1.4"/><path d="M8 7v4.5M8 4.6v.1" stroke="#4f4f4f" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const BULB='<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="#00469b" d="M2 6a6 6 0 1 1 10.17 4.31c-.47.46-.88 1.05-1.06 1.69H4.89c-.18-.64-.6-1.23-1.06-1.69A5.98 5.98 0 0 1 2 6Zm3.5 7h5v1a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-1Z"/></svg>';
+/* prototyp: datum ověření je vždy dnešní */
+const NOW=new Date(), TODAY=`${NOW.getDate()}. ${NOW.getMonth()+1}. ${NOW.getFullYear()}`;
+const ASKICON='<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#00469b" stroke-width="1.5" stroke-linejoin="round" d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3 3v-3h-.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
+const SRC=`Informace vycházejí z Portálu veřejné správy a webu Ministerstva vnitra. Ověřeno ${TODAY}.`;
+
+const housing={
+  vlastnik:'<li><b>Jste vlastník:</b> nic nedokládáte, úřad si vlastnictví ověří v katastru nemovitostí.</li>',
+  najem:'<li><b>Bydlíte v nájmu, podnájmu nebo v ubytování:</b> platná nájemní, podnájemní nebo ubytovací smlouva.</li>',
+  bez:'<li><b>Nemáte smlouvu:</b> souhlas vlastníka nebo jiné osoby, která je danou nemovitost oprávněná využívat. Souhlas můžete doložit dvěma způsoby:<ul><li>tato osoba přijde s vámi na úřad a podepíše souhlas přímo na přihlašovací lístek,</li><li>nebo vám předem dá písemný souhlas s úředně ověřeným podpisem.</li></ul></li>'
+};
+const docs=a=>`<ul>
+  <li><b>Platný občanský průkaz.</b> Pokud ho nemáte, jiný obdobný úřední doklad totožnosti.</li>
+  <li><b>Přihlašovací lístek k trvalému pobytu.</b> Dostanete ho na úřadě, kde ho vyplníte a podepíšete. Použít jde jen originální tiskopis z úřadu.</li>
+  <li><b>Doklad, že na nové adrese můžete bydlet:</b><ul>${housing[a.byt]}</ul></li></ul>`;
+const KDE=`<p>Na <b>obecním úřadě v obci, kam se stěhujete</b>. V Praze a některých velkých městech je to úřad městské části nebo městského obvodu.</p>
+  <p>Vyřídit to musíte <b>osobně</b>. Online ani datovou schránkou to nejde.</p>`;
+const PLATI=`<ul><li><b>Nová adresa trvalého pobytu platí ode dne, kdy změnu na úřadě ohlásíte.</b></li>
+  <li>Hned na místě dostanete <b>potvrzení o změně trvalého pobytu</b>.</li>
+  <li>Starý občanský průkaz platí ještě <b>45 dnů</b> od ohlášení.</li></ul>`;
+const HOTOVY=`<ul><li><b>Nový občanský průkaz bývá hotový do 30 dnů</b> od podání žádosti.</li>
+  <li>Když ho potřebujete dřív, můžete za poplatek požádat o vydání do 5 pracovních dnů nebo do 24 hodin. Ve variantě do 24 hodin ho převezmete jen na Ministerstvu vnitra. Lhůtu je potřeba zvolit už při podání žádosti, dodatečně ji změnit nejde.</li>
+  <li>Do žádosti můžete uvést <b>telefon nebo e-mail</b>. Úřad vám dá vědět, až si průkaz můžete vyzvednout.</li></ul>`;
+const ORP='https://portal.gov.cz/organy-verejne-moci/?razeni=&amp;ovm_kod_kategorie=KO136&amp;ovm_kod_pravni_formy=';
+const KDEOP=`<p>O nový občanský průkaz můžete požádat na kterémkoli <a href="${ORP}" target="_blank" rel="noopener">obecním úřadě obce s rozšířenou působností</a>, v Praze na kterémkoli úřadě Prahy 1–22. Nezáleží na tom, kde máte trvalý pobyt.</p>
+  <p>Pokud je úřad v místě nového bydliště zároveň městský úřad obce s rozšířenou působností (nebo úřad Prahy 1–22), můžete při jedné návštěvě ohlásit změnu trvalého pobytu i požádat o nový občanský průkaz.</p>`;
+const FIND=`<button class="btn out" type="button" data-find>Najít úřad podle nové adresy</button>
+  <p class="find-note" role="status">Vyhledávání úřadů teď není k dispozici.</p>`;
+const WAYS=`  <h3>Online na Portálu dopravy · 40 Kč</h3>
+  <p>Změnu zapíšete na <a href="https://doprava.gov.cz/" target="_blank" rel="noopener">Portálu dopravy</a>.</p>
+  <h3>Na úřadě · 50 Kč</h3>
+  <p>Vyplňte <a href="https://md.gov.cz/getattachment/Zivotni-situace/Registr-vozidel/zmena-udaju/Zadost-zapis-zmen-udaju-registr-vozidel.pdf.aspx" target="_blank" rel="noopener">žádost o zápis změny</a> a podejte ji na kterémkoli <a href="https://portal.gov.cz/organy-verejne-moci/?razeni=&amp;ovm_kod_kategorie=KO11&amp;ovm_kod_pravni_formy=" target="_blank" rel="noopener">obecním úřadě obce s rozšířenou působností</a>, který vyřizuje registraci vozidel. Podat ji můžete:</p>
+  <ul><li>e-mailem,</li><li>datovou schránkou,</li><li>osobně,</li><li>poštou.</li></ul>`;
+const UPKAM=`<p>Změnu nahlaste na kontaktní pracoviště Úřadu práce, pod které spadáte podle <b>nové adresy</b>. Najdete ho v <a href="https://www.uradprace.cz/web/cz/kontakty-2" target="_blank" rel="noopener">seznamu kontaktních pracovišť</a>.</p>`;
+const UPKDE=`<h3>Kam to nahlásit</h3>
+  <p>Na kontaktní pracoviště Úřadu práce, pod které spadáte podle <b>nové adresy</b>. Najdete ho v <a href="https://www.uradprace.cz/web/cz/kontakty-2" target="_blank" rel="noopener">seznamu kontaktních pracovišť</a>.</p>
+  <h3>Jak to nahlásit</h3>
+  <ul><li>osobně na pracovišti,</li><li>elektronicky,</li><li>poštou.</li></ul>`;
+/* dotaz přímo u kroku: vlastní otázka, odpověď z textů podle kontextu kroku */
+const ASKI='<svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3 3v-3h-.5A1.5 1.5 0 0 1 2 9.5z"/></svg>';
+const STEPPH={ohlaseni:'Např. Můžu to vyřídit online?',op:'Např. Kde o něj můžu požádat?',vyzvednuti:'Např. Může ho vyzvednout někdo jiný?',up:'Např. Jak to můžu nahlásit?',cssz:'Např. Do kdy to musím nahlásit?',auto:'Např. Kolik to stojí?',povinne:'Např. Co mi pojišťovna pošle?',zp:'Např. Do kdy to musím nahlásit?',pes:'Např. Do kdy psa přihlásit?'};
+const Pp=t=>`<p>${t}</p>`;
+const STEPA={
+  ohlaseni:[
+    [/kolik|stoj|stat |cena|cenu|poplat|zaplat|platb|zdarma| kc /,()=>Pp('<b>50 Kč.</b> Děti do 15 let neplatí. Způsob platby ověřte na svém úřadě.')],
+    [/potreb|doklad|vzit|s sebou|smlouv|souhlas|listek|tiskopis|prinest|donest|obcank|prukaz/,()=>docs(A)],
+    [/od kdy|plati|platn|potvrzen/,()=>Pp('Nová adresa platí <b>ode dne, kdy změnu na úřadě ohlásíte</b>. Hned na místě dostanete potvrzení o změně trvalého pobytu.')],
+    [/nedostat|chyb|doplnit|neuzn|odmit/,()=>Pp('Úřad vás vyzve k doplnění a dá vám na to aspoň 15 dnů. Když nedostatky v té lhůtě neodstraníte, změnu nezaeviduje.')],
+    [/ kde |urad|online|internet|datov|schrank|osobne|post|elektron|kam /,()=>KDE+FIND]],
+  op:[
+    [/ kde |urad|kam /,()=>KDEOP],
+    [/kolik|stoj|stat |cena|cenu|poplat|zaplat|zdarma| kc /,()=>Pp('Nový občanský průkaz je po změně trvalého pobytu <b>zdarma</b> (pro dítě do 15 let 100 Kč).')],
+    [/hotov|jak dlouho|vyrob|za jak|kdy bude|kdy dostanu|rychl|spech/,()=>HOTOVY],
+    [/ kdy|do kdy|lhut|termin|pozd|stihn|platnost|stary/,()=>Pp('Požádejte hned při ohlášení nebo co nejdřív po něm. Starý průkaz platí už jen <b>45 dnů</b> od ohlášení. Když požádáte později, budete s sebou potřebovat i rodný list. Nejzazší termín je <b>60 dnů</b> od ohlášení.')],
+    [/jak |probih|fot|otisk|vyplnit|zadost|formular|potreb|vzit/,()=>Pp('Žádost nevyplňujete, připraví ji úředník. Vyfotí vás a sejme otisky prstů. Vy jen zkontrolujete údaje a podepíšete.')]],
+  vyzvednuti:[
+    [/jinde|jin\w* urad|jin\w* mest/,()=>Pp('Ano. Uveďte v žádosti jiný městský úřad (obec s rozšířenou působností). Stojí to 100 Kč.')],
+    [/nekdo|jin\w* osob|za me|zastup|plnou moc|plna moc|zmocn|manzel|partner|rodic/,()=>Pp('Jen ze závažného důvodu, a to se zvláštní plnou mocí s úředně ověřeným podpisem. Jinak si průkaz vyzvedněte <b>osobně</b>.')],
+    [/hotov|jak dlouho|za jak|kdy |dozvim|oznam|zprav|sms|mail|telefon/,()=>HOTOVY],
+    [/stary|odevzd|ponech|nechat/,()=>Pp('Při převzetí odevzdáte starý průkaz. Když o to požádáte, znehodnocený vám ho nechají.')],
+    [/ kde |urad|kam /,()=>Pp('<b>Na úřadě, kde jste o průkaz požádali</b>, pokud jste v žádosti neuvedli jiný. Průkaz vydaný do 24 hodin převezmete jen na Ministerstvu vnitra.')]],
+  up:[
+    [/ kam| kde|pracovist|kter/,()=>UPKAM],
+    [/potreb|formular|tiskopis|doklad/,()=>Pp('Vyplněný formulář <a href="https://www.mpsv.cz/hlaseni-zmen-adresy-trvaleho-pobytu-skutecneho-pobytu-a-adresy-pro-dorucovani" target="_blank" rel="noopener">Hlášení změn – adresy trvalého pobytu</a>.')],
+    [/jak |zpusob|moznost|online|elektron|post|osobne|internet/,()=>'<ul><li>osobně na pracovišti,</li><li>elektronicky,</li><li>poštou.</li></ul>'],
+    [/ kdy|do kdy|lhut|termin|dny|dnu/,()=>Pp('Nahlaste změnu Úřadu práce <b>do 8 kalendářních dnů od ohlášení</b> změny trvalého pobytu.')]],
+  cssz:[[/./,()=>stepBody('cssz')]],
+  auto:[
+    [/kolik|stoj|stat |cena|cenu|poplat|zaplat| kc /,()=>Pp('Zápis změny stojí <b>40 Kč</b> online na Portálu dopravy, nebo <b>50 Kč</b> na úřadě.')],
+    [/ kdy|do kdy|lhut|termin|dny|dnu/,()=>Pp('Do <b>10 pracovních dnů od ohlášení</b> změny trvalého pobytu.')],
+    [/jak |zpusob|moznost|online|internet|portal|urad|kde|kam|zadost|formular|post|mail|datov/,()=>WAYS]],
+  povinne:[[/./,()=>stepBody('povinne')]],
+  zp:[[/./,()=>stepBody('zp')]],
+  pes:[[/./,()=>stepBody('pes')]]
+};
+function stepAnswer(id,v){
+  const t=norm(v), hit=(STEPA[id]||[]).find(([re])=>re.test(t));
+  if(hit)return hit[1]();
+  const g=FAQ.slice(0,4).find(([re])=>re.test(t)); /* ORP, odpad, řidičák, evidence */
+  return g?g[1]():Pp('Na tuto otázku zatím neumím odpovědět. Podívejte se do podrobností kroku.');
+}
+const STEPS=[
+ {id:'ohlaseni',must:1,t:'Ohlaste změnu trvalého pobytu',s:'Osobně na obecním úřadě v obci, kam se stěhujete · 50 Kč',
+  b:a=>`<h3>Kde to vyřídíte</h3>${KDE}
+  ${FIND}
+  <h3>Co budete potřebovat</h3>${docs(a)}
+  <h3>Kolik to stojí</h3>
+  <p><b>50 Kč.</b> Děti do 15 let neplatí. Způsob platby ověřte na svém úřadě.</p>
+  <h3>Od kdy změna platí</h3>${PLATI}
+  <details class="more"><summary>Co když úřad najde nedostatky v dokladech?</summary><p>Vyzve vás k jejich doplnění a dá vám na to aspoň 15 dnů. Když je v té lhůtě neodstraníte, změnu nezaeviduje.</p></details>`},
+ {id:'op',must:1,t:'Požádejte o nový občanský průkaz',s:'Nejlépe hned při ohlášení změny · zdarma',
+  b:()=>`<h3>Jak to probíhá</h3>
+  <p>Žádost nevyplňujete, připraví ji úředník. Vyfotí vás a sejme otisky prstů. Vy jen zkontrolujete údaje a podepíšete.</p>
+  <h3>Kdy požádat</h3>
+  <p>Požádejte hned při ohlášení nebo co nejdřív po něm. Starý průkaz platí už jen <b>45 dnů</b> od ohlášení. Když požádáte později, budete s sebou potřebovat i rodný list.</p>
+  <p class="small">Nejzazší termín je 60 dnů od ohlášení.</p>
+  <h3>Kde požádat</h3>${KDEOP}
+  <h3>Kolik to stojí</h3>
+  <ul><li>Nový občanský průkaz je po změně trvalého pobytu <b>zdarma</b> (pro dítě do 15 let 100 Kč).</li>
+  <li>Příplatky jen na přání: vyzvednutí na jiném úřadě 100 Kč, rychlejší vydání podle zvolené lhůty a úřadu.</li></ul>
+  <h3>Kdy bude hotový</h3>${HOTOVY}`},
+ {id:'vyzvednuti',must:1,t:'Vyzvedněte si nový občanský průkaz',s:'Obvykle je hotový do 30 dnů od podání žádosti',
+  b:()=>`<ul><li><b>Na úřadě, kde jste o průkaz požádali.</b></li>
+  <li>Chcete-li ho vyzvednout jinde, uveďte v žádosti jiný městský úřad (obec s rozšířenou působností). Stojí to 100 Kč.</li>
+  <li>Rychlé průkazy: vydaný do 24 hodin převezmete jen na Ministerstvu vnitra, vydaný do 5 pracovních dnů na stejném úřadě nebo na Ministerstvu vnitra.</li>
+  <li>Vyzvedněte si ho <b>osobně</b>. Jiná osoba ho může převzít jen ze závažného důvodu, a to se zvláštní plnou mocí s úředně ověřeným podpisem.</li>
+  <li>Při převzetí odevzdáte starý průkaz. Když o to požádáte, znehodnocený vám ho nechají.</li></ul>`},
+ {id:'up',when:a=>a.up==='ano',t:'Nahlaste změnu Úřadu práce',s:'Do 8 kalendářních dnů od ohlášení',
+  b:()=>`<p>Pokud jste v evidenci Úřadu práce nebo pobíráte dávky, nahlaste změnu Úřadu práce <b>do 8 kalendářních dnů od ohlášení změny trvalého pobytu</b>.</p>
+  <h3>Kam to nahlásit</h3>
+  <p>Na kontaktní pracoviště Úřadu práce, pod které spadáte podle <b>nové adresy</b>. Najdete ho v <a href="https://www.uradprace.cz/web/cz/kontakty-2" target="_blank" rel="noopener">seznamu kontaktních pracovišť</a>.</p>
+  <h3>Co budete potřebovat</h3>
+  <p>Vyplněný formulář <a href="https://www.mpsv.cz/hlaseni-zmen-adresy-trvaleho-pobytu-skutecneho-pobytu-a-adresy-pro-dorucovani" target="_blank" rel="noopener">Hlášení změn – adresy trvalého pobytu</a>.</p>
+  <h3>Jak to nahlásit</h3>
+  <ul><li>osobně na pracovišti,</li><li>elektronicky,</li><li>poštou.</li></ul>`},
+ {id:'cssz',when:a=>a.duchod==='ano',t:'Nahlaste změnu ČSSZ',s:'Do 8 kalendářních dnů od ohlášení',
+  b:()=>`<p>Pokud pobíráte důchod, nahlaste změnu České správě sociálního zabezpečení (ČSSZ) <b>do 8 kalendářních dnů od ohlášení změny trvalého pobytu</b>.</p>`},
+ {id:'auto',when:a=>a.auto==='ano',t:'Zapište změnu do registru vozidel',s:'Do 10 pracovních dnů od ohlášení · 40 Kč online, 50 Kč na úřadě',
+  b:()=>`<p>Do <b>10 pracovních dnů od ohlášení změny trvalého pobytu</b> požádejte o zápis změny do registru vozidel. Vyberte si jednu z možností:</p>
+${WAYS}`},
+ {id:'povinne',when:a=>a.auto==='ano',t:'Nahlaste novou adresu pojišťovně povinného ručení',s:'Co nejdříve po ohlášení',
+  b:()=>`<p>Novou adresu nahlaste pojišťovně, u které máte povinné ručení, co nejdříve po ohlášení změny trvalého pobytu. Pojišťovna vám vystaví novou zelenou kartu s aktuálními údaji.</p>`},
+ {id:'zp',when:a=>a.zp!=='vzp',t:'Ověřte si, zda máte změnu nahlásit zdravotní pojišťovně',s:'Podle zákona do 30 dnů',
+  b:()=>`<p>Podle zákona máte změnu nahlásit <b>do 30 dnů</b>. VZP si novou adresu převezme z registru sama, u ostatních pojišťoven si to ověřte.</p>`},
+ {id:'pes',when:a=>a.pes==='ano',t:'Přihlaste psa v nové obci',s:'Lhůtu určuje vyhláška obce',
+  b:()=>`<p>Přihlaste psa v nové obci a odhlaste ho ve staré. Lhůtu určuje vyhláška obce.</p>`}
+];
+const REL=[
+  ['odpad','Poplatek za odpad','Jen pokud ho vaše nová obec vybírá','<p>Pokud vaše nová obec vybírá poplatek za odpad, přihlaste se k poplatku v nové obci a odhlaste se ve staré. Zda obec poplatek vybírá, zjistíte na jejím webu nebo úřadě.</p>'],
+  ['rp','Řidičský průkaz','Nemění se','<p>Při změně trvalého pobytu se řidičský průkaz nemění.</p>']
+];
+const stepBody=id=>STEPS.find(s=>s.id===id).b(A);
+
+/* ---------- Doptávací otázky (schválené znění) ---------- */
+const FLAGS={auto:'Mám auto',duchod:'Pobírám důchod',up:'Jsem na Úřadu práce nebo beru dávky',pes:'Mám psa'};
+const Q={
+ byt:{legend:'Kde budete na nové adrese bydlet?',req:1,hint:'Povinná otázka. Vyberte jednu možnost.',type:'radio',
+   opts:[['vlastnik','Ve vlastním bytě nebo domě'],['najem','V nájmu, podnájmu nebo na ubytovně (mám smlouvu)'],['bez','U rodiny nebo známých (nemám smlouvu)']],
+   why:'Ptám se, protože podle toho se liší doklad, který na úřad přinesete.'},
+ flags:{legend:'Týká se vás něco z tohoto?',req:1,hint:'Povinná otázka. Můžete vybrat více možností.',type:'checkbox',
+   opts:Object.entries(FLAGS),
+   why:'Ptám se, protože v každé z těchto situací musíte změnu adresy nahlásit ještě jinde, a to v určité lhůtě.'},
+ zp:{legend:'U které zdravotní pojišťovny jste?',req:1,hint:'Povinná otázka. Vyberte jednu možnost.',type:'radio',
+   opts:[['vzp','VZP'],['jina','Jiná']],
+   why:'Ptám se, protože VZP si novou adresu převezme z registru sama. U ostatních pojišťoven si musíte ověřit, zda jim změnu máte nahlásit.'}
+};
+const SIT={byt:{vlastnik:'Ve vlastním bytě nebo domě',najem:'V nájmu, podnájmu nebo na ubytovně (mám smlouvu)',bez:'U rodiny nebo známých (nemám smlouvu)'},zp:{vzp:'Pojišťovna: VZP',jina:'Pojišťovna: jiná'}};
+const UNDERSTOOD={
+  byt:{vlastnik:'bydlíte ve vlastním bytě nebo domě',najem:'bydlíte v nájmu, podnájmu nebo na ubytovně',bez:'bydlíte u rodiny nebo známých bez smlouvy'},
+  auto:{ano:'máte auto',ne:'nemáte auto'},duchod:{ano:'pobíráte důchod',ne:'nepobíráte důchod'},
+  up:{ano:'jste na Úřadu práce nebo berete dávky',ne:'nejste na Úřadu práce a neberete dávky'},
+  pes:{ano:'máte psa',ne:'nemáte psa'},zp:{vzp:'jste u VZP',jina:'jste u jiné pojišťovny než VZP'}
+};
+
+/* ---------- Rozpoznání situace z volného textu (Wizard of Oz, bez živého modelu) ---------- */
+const norm=s=>' '+s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ')+' ';
+function parse(raw){
+  const t=norm(raw), a={};
+  const t2=t.replace(/ ze? (pod)?najmu | ze? (pod)?najemniho \w+ | ze? pronajat\w* \w+ /g,' ');
+  if(/ (k|u|ke) (rodic|rodin|znam|kamarad|babic|dedeck|prit|partner|mamin|tatin|tchan|tchyn)| jejich vlastn| bez smlouv| nemam (najemni )?smlouv/.test(t2))a.byt='bez';
+  else if(/(pod)?najem|(pod)?najmu|pronaj|ubytovn|najemni/.test(t2)){a.byt='najem';a.sub=/ubytovn/.test(t2)?'ubytovna':/podnaj/.test(t2)?'podnajem':'najem'}
+  else if(/vlastn\w* (byt|dum|domu|domek|domku|domecek|nemovitost)| koupil| koupen| (svuj|muj|nas) (byt|dum)| (sveho|meho|naseho) (bytu|domu)| vlastnim (byt|dum)| hypotek/.test(t2)){a.byt='vlastnik';const b=/ byt(u|e|em)? /.test(t2),d=/ (dum|domu|domek|domku|domecek|domecku|rodinn\w* dum) /.test(t2);if(b!==d)a.sub=b?'byt':'dum'}
+  const flag=(k,neg,pos)=>{if(neg.test(t))a[k]='ne';else if(pos.test(t))a[k]='ano'};
+  flag('auto',/ (nemam|nevlastnim|bez|nejezdim) (zadne |zadneho |vlastni |vlastniho )?(aut|automobil|vuz|vozidl)| ani (aut|automobil|vozidl)/,/ aut(o|a|em|u)? | automobil| vozidl| vuz /);
+  flag('duchod',/ (nepobiram|neberu|nemam|nejsem v|bez) (\w+ )?(duchod|penz)| ani (\w+ )?duchod/,/duchod|penzi/);
+  flag('up',/ (nepobiram|neberu|nejsem (na|v evidenci|registrovan\w*|evidovan\w*)|nemam) (\w+ )?(urad|up |davk|evidenc|podpor)| ani (\w+ )?(davk|urad\w* prace)/,/ urad\w* prace| up | davk| podpor\w* v nezam/);
+  flag('pes',/ (nemam|bez) (\w+ )?(psa|pejsk|fenk|zvire)| ani (psa|pejsk)/,/ (pes|psa|psem|psy|pejsk\w*|fenk\w*|fena|fenu) /);
+  /* „nic dalšího / nic z toho / nic jiného“ = ostatní situace (auto, důchod, ÚP, pes) se netýkají */
+  if(/ nic (dalsiho|z toho|z tohoto|jineho|vic|navic)\b| nic (dalsiho |jineho )?se me netyka| nic me (dalsiho )?netyka/.test(t)){a.nic=Object.keys(FLAGS).filter(k=>!a[k]);a.nic.forEach(k=>a[k]='ne')}
+  if(/ vzp | vseobecn\w* zdravotn/.test(t))a.zp='vzp';
+  else if(/ (ozp|vozp|cpzp|zpmv|rbp|zps|oborov\w*|vojensk\w*|revirni|skoda|metal|201|205|207|209|211|213) /.test(t))a.zp='jina';
+  return a;
+}
+
+/* ---------- Stav a pomocné funkce ---------- */
+let A={}, QUERY='', BUSY=false;
+const $=s=>document.querySelector(s);
+const conv=$('#conv');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH0=$('#q').placeholder;
+function composer(st){
+  const q=$('#q'), b=$('#sbtn'), on=st==='start'||st==='ready';
+  q.disabled=b.disabled=!on;
+  q.placeholder={start:PH0,wait:'Nejdřív odpovězte na otázku výše.',busy:'AI průvodce připravuje odpověď…',ready:'Zeptejte se na cokoli dalšího ke změně trvalého pobytu.'}[st];
+  b.textContent=st==='start'?'Zobrazit můj postup':'Zeptat se';
+  $('#qlab').textContent=st==='start'?'Popište svou situaci':'Máte otázku k postupu?';
+  $('#serr').classList.remove('on');
+  $('#start').hidden=!on;
+  setDock();
+}
+let INVIEW=false;
+/* tlačítko „Zeptat se AI průvodce ↑“: jen když je chatovací okno k dispozici, ale mimo obrazovku */
+function setDock(){
+  const st=$('#start'), ready=STARTED&&!st.hidden&&!!st.closest('.ans'), j=$('#jump');
+  j.hidden=!ready; j.classList.toggle('off',!ready||INVIEW);
+}
+new IntersectionObserver(es=>{INVIEW=es[0].isIntersecting;setDock()},{threshold:.25}).observe($('#start'));
+function dock(on){
+  const st=$('#start');
+  st.classList.toggle('dock',on);
+  if(on)$('#conv').after(st);else $('.lead').after(st);
+}
+/* nejnovější odpověď dostane min. výšku okna, aby šla vždy posunout nahoru celá nad chatovací pole */
+/* dočasná rezerva pod nejnovější odpovědí, aby ji šlo během vypisování posunout k hornímu okraji */
+function markTurn(el){document.querySelectorAll('.turn').forEach(x=>{x.classList.remove('turn');x.style.minHeight=''});el.classList.add('turn');el.style.minHeight=(innerHeight-40)+'px'}
+const unTurn=el=>{el.style.minHeight=''};
+const toTop=el=>el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+let STARTED=false, CHATLOG=null;
+/* jedno chatovací okno nad postupem */
+function placeChat(){
+  const slot=document.querySelector('#conv .ask-slot'); if(!slot||!CHATLOG)return;
+  slot.append($('#start'),CHATLOG);
+}
+const lc=t=>t.charAt(0).toLowerCase()+t.slice(1);
+const veci=n=>n===1?'1 věc':n<5?n+' věci':n+' věcí';
+const dalsi=n=>n===1?'1 další krok':n<5?n+' další kroky':n+' dalších kroků';
+function add(html,cls){const d=document.createElement('div');d.className=cls+' fade';d.innerHTML=html;conv.appendChild(d);return d}
+const userMsg=t=>add(`<p>${esc(t)}</p>`,'u');
+const aiMsg=(html,label=true)=>add((label?`<p class="ai-l">${SPARK}AI průvodce</p>`:'')+html,'ai');
+async function thinking(ms,scrollEl){
+  const d=aiMsg(`<p class="think"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Hledám v ověřených informacích…</p>`);
+  markTurn(d);toTop(scrollEl||d);
+  await wait(ms);d.remove();
+}
+/* postupné vypisování: první odstavec po slovech, ostatní bloky jeden po druhém */
+async function reveal(root){
+  const kids=[...root.children];
+  kids.forEach(k=>k.classList.add('pre'));
+  for(const k of kids){
+    k.classList.remove('pre');k.classList.add('fade');
+    if(k.hasAttribute('data-type')){
+      const full=k.textContent, w=full.split(' ');k.textContent='';
+      for(let i=1;i<=w.length;i++){k.textContent=w.slice(0,i).join(' ');await wait(45)}
+    }else if(k.hasAttribute('data-seq'))await reveal(k);
+    else await wait(170);
+  }
+}
+
+/* ---------- Doptávání ---------- */
+function ask(queue,edit=false,first=true){
+  composer('wait');
+  if(!first)aiMsg(`<p>${queue.length===1?'Poslední otázka.':'Ještě '+queue.length+' otázky.'}</p>`);
+  const key=queue[0], q=Q[key];
+  const checked=v=>key==='flags'?(v==='nic'?edit&&Object.keys(FLAGS).every(k=>A[k]==='ne'):A[v]==='ano'):A[key]===v;
+  /* otázka b): mimo úpravu ukázat jen situace, o kterých respondent zatím nic nenapsal */
+  const known=key==='flags'&&!edit&&Object.keys(FLAGS).some(k=>A[k]);
+  let opts=key==='flags'&&!edit?q.opts.filter(([k])=>!A[k]):q.opts;
+  if(key==='flags')opts=[...opts,['nic','Nic z toho']];
+  const legend=known?'Týká se vás ještě něco z tohoto?':q.legend;
+  const d=aiMsg(`<form class="qcard" tabindex="-1" novalidate><fieldset><legend>${legend}${q.req?' <abbr class="req" title="povinné">*</abbr>':''}</legend><p class="hint">${q.hint}</p>
+    <div class="chipset">${opts.map(([v,l])=>`<label class="chip"><input type="${q.type}" name="${key}" value="${v}"${checked(v)?' checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>
+    <p class="why">${INFO}<span>${q.why}</span></p>
+    <div class="form-end"><p class="err" role="alert">${q.type==='radio'?'Vyberte jednu možnost.':'Vyberte aspoň jednu možnost, nebo Nic z toho.'}</p><button class="btn solid" type="submit">Pokračovat</button></div></form>`,false);
+  const f=d.querySelector('form');
+  /* „Nic z toho“ je vidět, jen když není vybraná žádná jiná možnost */
+  if(key==='flags'){
+    const nic=f.querySelector('input[value=nic]'), others=[...f.querySelectorAll('input:not([value=nic])')];
+    const sync=()=>{const any=others.some(x=>x.checked);if(any)nic.checked=false;nic.closest('.chip').hidden=any};
+    f.addEventListener('change',()=>{f.querySelector('.err').classList.remove('on');sync()});sync();
+  }
+  f.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const sel=[...f.querySelectorAll('input:checked')];
+    if(!sel.length){f.querySelector('.err').classList.add('on');return}
+    if(key==='flags')opts.filter(([k])=>k!=='nic').forEach(([k])=>A[k]=sel.some(x=>x.value===k)?'ano':'ne');
+    else A[key]=sel[0].value;
+    d.innerHTML=`<p>${legend}</p>`;
+    userMsg(sel.map(x=>x.nextElementSibling.textContent).join(' · '));
+    const rest=queue.slice(1);
+    if(rest.length){await wait(350);ask(rest,edit,false)}else generate();
+  });
+  d.scrollIntoView({behavior:RM?'auto':'smooth',block:'end'});
+  f.focus({preventScroll:true});
+}
+
+/* ---------- Sestavení odpovědi ---------- */
+function stepHTML(st,i){
+  return `<li class="step${st.must?'':' opt-step'}"><span class="num" aria-hidden="true">${i}</span>
+   <div class="acc"><button class="acc-h" type="button" aria-expanded="false" aria-controls="b-${st.id}" id="h-${st.id}">
+   <span class="acc-t"><b><span class="sr">Krok ${i}: </span>${st.t}</b><small>${st.s}</small></span>${CHEV}</button>
+   <div class="ask-row"><button class="ask-l" type="button" data-askstep="${st.id}" aria-expanded="false" aria-controls="ab-${st.id}">${ASKI}<span>Zeptat se k tomuto kroku</span></button></div>
+   <div class="ask-box" id="ab-${st.id}" hidden><button class="ask-x" type="button" data-askclose="${st.id}" aria-label="Zavřít a smazat dotazy k tomuto kroku" title="Zavřít a smazat dotazy"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="ask-log" aria-live="polite"></div><form class="ask-f" data-stepform="${st.id}" novalidate><input type="text" autocomplete="off" aria-label="Vaše otázka k tomuto kroku" placeholder="${STEPPH[st.id]}"><button class="btn solid" type="submit">Zeptat se</button></form></div>
+   <div class="acc-b" id="b-${st.id}" role="region" aria-labelledby="h-${st.id}">${st.b(A)}</div></div></li>`;
+}
+const accHTML=([id,h,sm,b])=>`<div class="acc"><button class="acc-h" type="button" aria-expanded="false" aria-controls="b-${id}" id="h-${id}"><span class="acc-t"><b>${h}</b><small>${sm}</small></span>${CHEV}</button><div class="acc-b" id="b-${id}" role="region" aria-labelledby="h-${id}">${b}</div></div>`;
+async function generate(){
+  BUSY=true;composer('busy');
+  await thinking(1800);
+  const must=STEPS.filter(s=>s.must), cond=STEPS.filter(s=>!s.must&&s.when(A));
+  const fl=Object.keys(FLAGS).filter(k=>A[k]==='ano').map(k=>FLAGS[k]);
+  const chips=['Nová adresa: '+lc(SIT.byt[A.byt]),...(fl.length?fl:['Nic dalšího se vás netýká']),SIT.zp[A.zp]];
+  let n=0;
+  const d=aiMsg(`<div class="ans">
+    <p class="sumtxt" data-type>Při změně trvalého pobytu musíte udělat 3 kroky.${cond.length?` Podle vaší situace navíc ${dalsi(cond.length)}.`:' Žádné další kroky se vaší situace netýkají.'}</p>
+    <div class="situ-t"><div class="situ-hd"><b>Vaše situace</b><button class="btn link" type="button" data-edit>Upravit</button></div><div class="tags">${chips.map(c=>`<span class="tag">${c}</span>`).join('')}</div></div>
+    <div class="ask-slot"></div>
+    <div class="plan-top"><h2>Váš postup krok za krokem</h2><button class="btn link" type="button" data-all>Zobrazit podrobnosti ke všem krokům</button></div>
+    <p class="ask-hint">${ASKI}<span>Nemusíte všechno číst. U každého kroku se můžete zeptat na to, co vás zajímá.</span></p>
+    <p class="group">Musíte udělat</p>
+    <ol class="steps" data-seq>${must.map(s=>stepHTML(s,++n)).join('')}</ol>
+    ${cond.length?`<p class="group">Týká se vaší situace</p><ol class="steps" data-seq>${cond.map(s=>stepHTML(s,++n)).join('')}</ol>`:''}
+    <p class="src">${SRC}</p></div>`);
+  CHATLOG=document.createElement('div');CHATLOG.className='top-log';CHATLOG.setAttribute('aria-live','polite');
+  placeChat();
+  markTurn(d);
+  const r=reveal(d.querySelector('.ans'));toTop(d);
+  await r;unTurn(d);
+  BUSY=false;composer('ready');
+}
+
+/* ---------- Doplňující dotazy: připravené odpovědi z textů ---------- */
+const P=t=>`<p>${t}</p>`;
+/* doplňující dotazy: krátká konkrétní odpověď z textů, podrobnosti zůstávají v krocích postupu */
+const FAQ=[
+  [/rozsiren|pusobnost| orp /,()=>P(`Konkrétní úřad podle obce vám zatím vyhledat neumím. Obce s rozšířenou působností najdete v <a href="${ORP}" target="_blank" rel="noopener">seznamu úřadů na Portálu veřejné správy</a>.`)+P('O nový občanský průkaz můžete požádat na kterémkoli obecním úřadě obce s rozšířenou působností, v Praze na kterémkoli úřadě Prahy 1–22. Nezáleží na tom, kde máte trvalý pobyt.')],
+  [/odpad/,()=>REL[0][3]],
+  [/ridic/,()=>REL[1][3]],
+  [/automatick|evidenc|registr\w* obyvatel|vypis|propis/,()=>P('Úřad zapíše změnu do evidence obyvatel nejpozději do 3 pracovních dnů. Odtud se propíše do registru obyvatel. Pokud máte datovou schránku, přijde vám do ní výpis z registru obyvatel.')],
+  [/povinn\w* ruc|ruceni|zelen\w* kart/,()=>stepBody('povinne')],
+  [/(zpusob|moznost|jak (\w+ )?(zapsat|zapis|provest|provedu|vyridit|vyridim|udelat|udelam)|online|portal dopravy).*(vozid|registr| aut)|(vozid|registr| aut).*(zpusob|moznost|jak (\w+ )?(zapsat|zapis|provest|provedu|vyridit|vyridim|udelat|udelam)|online|portal dopravy)/,()=>WAYS],
+  [/(kolik|stoji|cena|cenu|poplat|zaplat).*(vozid|registr| aut)|(vozid|registr| aut).*(kolik|stoji|cena|cenu|poplat|zaplat)/,()=>P('Zápis změny do registru vozidel stojí <b>40 Kč</b> online na Portálu dopravy, nebo <b>50 Kč</b> na úřadě.')],
+  [/vozid| aut(o|a|em|u)? |portal dopravy| spz /,()=>`<ul><li>Do <b>10 pracovních dnů od ohlášení</b> změny trvalého pobytu požádejte o zápis změny do registru vozidel.</li><li><b>Co nejdříve po ohlášení</b> nahlaste novou adresu pojišťovně povinného ručení.</li></ul>`],
+  [/pracovist|( kter\w*| kde| kam)\b.*( urad\w* prace| up )|( urad\w* prace| up).*( kter\w*| kde| kam)\b/,()=>UPKAM],
+  [/(zpusob|moznost|jak (\w+ )?(nahlas|ohlas|oznam|provest|vyridit)).*( urad\w* prace| up |davk)|( urad\w* prace| up |davk).*(zpusob|moznost|jak (\w+ )?(nahlas|ohlas|oznam|provest|vyridit))/,()=>UPKDE],
+  [/ urad\w* prace| up |davk/,()=>P('Nahlaste změnu Úřadu práce <b>do 8 kalendářních dnů od ohlášení</b> změny trvalého pobytu.')],
+  [/duchod|cssz|socialni/,()=>P('Nahlaste změnu České správě sociálního zabezpečení (ČSSZ) <b>do 8 kalendářních dnů od ohlášení</b> změny trvalého pobytu.')],
+  [/ (pes|psa|psem|pejsk\w*|fen\w*) /,()=>stepBody('pes')],
+  [/zdravotn|pojistov|vzp/,()=>stepBody('zp')],
+  [/co (vsechno|vse)|co (\w+ )?(musim|budu muset|je potreba|je treba|mam) (\w+ )?(vyridit|udelat|zaridit|resit)|jake kroky|co me ceka/,()=>{
+    const must=STEPS.filter(x=>x.must), cond=STEPS.filter(x=>!x.must&&x.when(A));
+    return P('<b>Musíte udělat:</b>')+`<ol>${must.map(x=>`<li>${x.t}</li>`).join('')}</ol>`+(cond.length?P('<b>Podle vaší situace navíc:</b>')+`<ul>${cond.map(x=>`<li>${x.t}</li>`).join('')}</ul>`:'')}],
+  [/vyzved|prevez|prevzi|vyzvih/,()=>P('<b>Na úřadě, kde jste o průkaz požádali.</b> Vyzvedněte si ho osobně. Při převzetí odevzdáte starý průkaz.')],
+  [/hotov|jak dlouho|vyrob|za jak|kdy bude|kdy dostanu/,()=>P('Nový občanský průkaz bývá hotový <b>do 30 dnů</b> od podání žádosti. Za poplatek můžete požádat o vydání do 5 pracovních dnů nebo do 24 hodin.')],
+  [/kolik|stoji|stat |cena|cenu|poplat| kc |zaplat|platb|zdarma/,()=>P('Ohlášení změny trvalého pobytu stojí <b>50 Kč</b>. Děti do 15 let neplatí. Nový občanský průkaz je po změně trvalého pobytu zdarma.')],
+  [/od kdy|platn|plati|potvrzen/,()=>P('Nová adresa platí <b>ode dne, kdy změnu na úřadě ohlásíte</b>. Hned na místě dostanete potvrzení o změně trvalého pobytu.')],
+  [/obcansk| op |prukaz|obcank/,()=>P('Požádejte o nový občanský průkaz <b>hned při ohlášení nebo co nejdřív po něm</b>, nejpozději do 60 dnů. Po změně trvalého pobytu je zdarma. Požádat můžete na kterémkoli úřadě obce s rozšířenou působností.')],
+  [/potreb|doklad|s sebou|smlouv|souhlas|listek|tiskopis|prinest|vzit|donest/,()=>docs(A)],
+  [/ kde |urad|ohlas|osobne|online|datov|schrank/,()=>KDE+FIND]
+];
+function answerHTML(v){
+  const t=norm(v), hit=FAQ.find(([re])=>re.test(t));
+  return hit?`<div class="ans"><div class="fa">${hit[1]()}</div><p class="src">${SRC}</p></div>`:`<div class="ans"><p>Na tuto otázku zatím neumím odpovědět. Podívejte se do kroků postupu.</p></div>`;
+}
+async function followUp(v){
+  if(BUSY)return;
+  BUSY=true;
+  const log=CHATLOG;
+  const u=document.createElement('div');u.className='u fade';u.innerHTML=`<p>${esc(v)}</p>`;log.appendChild(u);
+  const a=document.createElement('div');a.className='ai fade';a.innerHTML=`<p class="ai-l">${SPARK}AI průvodce</p><p class="think"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Hledám v ověřených informacích…</p>`;log.appendChild(a);
+  u.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'});
+  await wait(1200);
+  a.innerHTML=`<p class="ai-l">${SPARK}AI průvodce</p>`+answerHTML(v);
+  await reveal(a.querySelector('.ans'));
+  BUSY=false;$('#q').focus({preventScroll:true});
+}
+
+/* ---------- Start, úprava, začít znovu ---------- */
+function startAsk(queue,intro){
+  aiMsg(`<p>${intro}</p>`);
+  ask(queue,true);
+}
+$('#sf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=$('#q').value.trim();
+  if(!v){$('#serr').textContent=STARTED?'Napište prosím svůj dotaz.':'Popište prosím svou situaci.';$('#serr').classList.add('on');$('#q').focus();return}
+  $('#q').value='';
+  if(STARTED){followUp(v);return}
+  STARTED=true;composer('busy');
+  QUERY=v;A=parse(v);
+  $('.lead').hidden=true;$('#restart').classList.add('on');dock(true);
+  userMsg(v);
+  /* poznané údaje jako štítky (stejný styl jako „Vaše situace“) */
+  const BYT={vlastnik:{byt:'Ve vlastním bytě',dum:'Ve vlastním domě','':'Ve vlastním bytě nebo domě'},najem:{najem:'V nájmu (mám smlouvu)',podnajem:'V podnájmu (mám smlouvu)',ubytovna:'Na ubytovně (mám smlouvu)','':'V nájmu, podnájmu nebo na ubytovně (mám smlouvu)'},bez:{'':'U rodiny nebo známých (nemám smlouvu)'}};
+  const NE={auto:'Nemám auto',duchod:'Nepobírám důchod',up:'Nejsem na Úřadu práce a neberu dávky',pes:'Nemám psa'};
+  const known=[];
+  if(A.byt)known.push('Nová adresa: '+lc(BYT[A.byt][A.sub||'']||BYT[A.byt]['']));
+  Object.keys(FLAGS).forEach(k=>{if(A[k]&&!(A.nic||[]).includes(k))known.push(A[k]==='ano'?FLAGS[k]:NE[k])});
+  if(A.nic&&A.nic.length)known.push('Nic dalšího se mě netýká');
+  if(A.zp)known.push(SIT.zp[A.zp]);
+  const queue=[];
+  if(!A.byt)queue.push('byt');
+  if(Object.keys(FLAGS).some(k=>!A[k]))queue.push('flags');
+  if(!A.zp)queue.push('zp');
+  await wait(500);
+  const parts=[];
+  if(known.length)parts.push(`<div class="known"><div class="known-h"><p>Co už vím z vašeho popisu:</p><button class="btn link" type="button" data-edit>Změnit</button></div><ul class="chips">${known.map(c=>`<li>${c}</li>`).join('')}</ul></div>`);
+  if(queue.length){parts.push(`<p>Než vám ukážu postup, ${queue.length>1?'potřebuji se na pár věcí zeptat':'potřebuji vědět ještě jednu věc'}.</p>`);aiMsg(parts.join(''));ask(queue)}
+  else{if(parts.length)aiMsg(parts.join(''));generate()}
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('[data-stepform]');if(!f)return;
+  e.preventDefault();
+  const inp=f.querySelector('input'), v=inp.value.trim(); if(!v)return;
+  inp.value='';
+  const log=f.previousElementSibling, id=f.dataset.stepform;
+  const q=document.createElement('p');q.className='ask-q';q.textContent=v;log.appendChild(q);
+  const a=document.createElement('div');a.className='ask-a';a.innerHTML=`<p class="ai-l">${SPARK}AI průvodce</p><p class="shim">Připravuji odpověď</p>`;log.appendChild(a);
+  await wait(800);
+  a.innerHTML=`<p class="ai-l">${SPARK}AI průvodce</p>${stepAnswer(id,v)}`;a.classList.add('fade');
+});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sf').requestSubmit()}});
+document.addEventListener('click',e=>{
+  const h=e.target.closest('.acc-h');
+  if(h){const o=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',o);document.getElementById(h.getAttribute('aria-controls')).classList.toggle('on',o);return}
+  if(e.target.closest('[data-ask],#jumpb')){$('#start').scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});$('#q').focus({preventScroll:true});return}
+  const al=e.target.closest('[data-askstep]');
+  const ax=e.target.closest('[data-askclose]');
+  const askToggle=(id,open)=>{const box=document.getElementById('ab-'+id),l=document.querySelector(`[data-askstep="${id}"]`);box.hidden=!open;l.setAttribute('aria-expanded',open);l.querySelector('span').textContent=open?'Skrýt dotazy':'Zeptat se k tomuto kroku';if(open)box.querySelector('input').focus();else l.focus()};
+  if(ax){const b=document.getElementById('ab-'+ax.dataset.askclose);b.querySelector('.ask-log').innerHTML='';b.querySelector('input').value='';askToggle(ax.dataset.askclose,false);return}
+  if(al){askToggle(al.dataset.askstep,document.getElementById('ab-'+al.dataset.askstep).hidden);return}
+  const fb=e.target.closest('[data-find]');
+  if(fb){fb.nextElementSibling.classList.add('on');return}
+  const all=e.target.closest('[data-all]');
+  if(all){
+    const hs=[...document.querySelectorAll('#conv .steps .acc-h')],open=hs.some(x=>x.getAttribute('aria-expanded')!=='true');
+    hs.forEach(x=>{x.setAttribute('aria-expanded',open);document.getElementById(x.getAttribute('aria-controls')).classList.toggle('on',open)});
+    all.textContent=open?'Skrýt podrobnosti':'Zobrazit podrobnosti ke všem krokům';return
+  }
+  if(e.target.closest('[data-edit]')&&!BUSY){
+    $('#conv').after($('#start'));conv.innerHTML='';CHATLOG=null;
+    userMsg(QUERY);
+    startAsk(['byt','flags','zp'],'Upravte své odpovědi.');
+  }
+});
+$('#restart').addEventListener('click',()=>{
+  if(BUSY)return;
+  $('#conv').after($('#start'));conv.innerHTML='';CHATLOG=null;A={};QUERY='';STARTED=false;
+  $('#q').value='';dock(false);composer('start');
+  $('.lead').hidden=false;$('#restart').classList.remove('on');
+  scrollTo({top:0});$('#q').focus();
+});
+}
+</script>
+</body>
+</html>
